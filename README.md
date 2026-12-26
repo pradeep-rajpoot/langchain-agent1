@@ -1,151 +1,68 @@
-# LangChain- Develop AI Agents with LangChain & LangGraph 🦜🔗
+# langchain-agent1
 
-**Learn LangChain and LangGraph by building real world AI Agents (Python, Latest Version V.1.0+)**
+Practice project for building LLM apps with LangChain, using local models through [Ollama](https://ollama.com).
 
-This course is designed to teach you how to QUICKLY harness the power of the LangChain library for LLM applications. Build 3 end-to-end working LangChain based generative AI applications with no fluff, no toy examples - just real projects using real APIs and real-world skills.
+## What's here
 
-![LangChain Logo](/static/LangChain_OSS%20Lockup_light.png)
-![LangGraph Logo](/static/LangGraph_OSS%20Lockup_light.png)
+| File | What it does |
+| --- | --- |
+| `main-ollama.py` | Hello-world: calls a local Ollama model through `ChatOllama`. |
+| `main-crowllm.py` | Hello-world: calls an OpenAI-compatible endpoint (crow-llm) through `ChatOpenAI`. |
+| `react-agent.py` | ReAct agent on Ollama with a `get_product_price` tool and tool-call audit logging. |
+| `rag.py` | RAG prototype in one script: document ingestion, matching and answering with ChromaDB. |
+| `rag_docs/` | Sample documents (refund policy, shipping, warranty) used by the RAG demo. |
 
-[![Twitter Follow](https://img.shields.io/twitter/follow/EdenMarco177?style=social)](https://twitter.com/EdenMarco177)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+### ReAct agent (`react-agent.py`)
 
-[![udemy](https://img.shields.io/badge/LangChain%20Udemy%20Course%20Coupon%20%2414.99-brightgreen)](https://www.udemy.com/course/langchain/?couponCode=NOV-2026)
+- Built with `langchain.agents.create_agent`: the model reasons, calls a tool, reads the result, then answers.
+- The `get_product_price` tool queries [DummyJSON](https://dummyjson.com), a free open-source commerce API that needs no key. The data is mock catalogue data, not live market prices.
+- A `ToolAudit` callback handler logs every tool start, end and error, and the script replays the message trace afterwards. The run ends with a `PROOF` line stating how many times the tool was called, or a warning if the agent answered without calling it.
+- The model must support tool calling (for example `qwen2.5:7b`).
 
+```bash
+python react-agent.py   # asks: "What is the price of a MacBook Pro laptop?"
+```
 
+### RAG prototype (`rag.py`)
 
-## 💡 What You'll Build 
+- **Ingest:** splits `.txt` and `.md` files into chunks of about 800 characters with a small overlap, embeds them and stores them in a persistent ChromaDB collection in `./chroma_db`. Chunk IDs are hashes, so re-ingesting the same content does not create duplicates.
+- **Match:** returns the top 3 chunks by cosine distance, with source file and distance.
+- **Answer:** `nemotron-mini` answers from those chunks only and cites them. Chunks and top-k are kept small because its context window is about 4k tokens.
+- **Embeddings:** `nomic-embed-text` through Ollama. `nemotron-mini` cannot produce embeddings, and Chroma's built-in embedder breaks with `tokenizers` 1.x. Changing the embedding model needs a fresh `./chroma_db`.
 
-This course takes you through building 7 real-world AI agent projects, from simple hello-world applications to advanced agentic systems:
+```bash
+python rag.py demo                      # ingest ./rag_docs and ask sample questions
+python rag.py ingest rag_docs/ notes.md # ingest files or folders (.txt, .md)
+python rag.py query "How much is express shipping?"
+python rag.py stats                     # show stored chunk count
+```
 
-| Project | Type | Description |
-|---------|------|-------------|
-| 👋 [LangChain Hello World](https://github.com/emarco177/langchain-course/tree/project/hello-world) | Branch (`project/hello-world`) | Your first AI agent - basic structure and LLM integration |
-| 🔎  [Modern Search Agent](https://github.com/emarco177/ice_breaker/tree/project/search-agent) | Branch (`project/search-agent`) | Build search agents using LangChain v.1's `create_agent` interface with custom tools, Tavily integration, and structured outputs |
-| 🧠 [Agents Under The Hood](https://github.com/emarco177/langchain-course/tree/project/agents-under-the-hood) | Branch (`project/agents-under-the-hood`) | Understanding reasoning and acting patterns in AI agents |
-| 📄 [RAG Gist](https://github.com/emarco177/langchain-course/tree/project/rag-gist) | Branch (`project/rag-gist`) | The gist of retrieval-augmented generation |
-| ⚡ [System One Models](https://github.com/emarco177/langchain-course/tree/project/system-one-models) | Branch (`project/system-one-models`) | Fast, calibrated harness decisions with Jev: model routing and auto-mode tool gating middleware |
-| 📚 [Documentation Helper](https://github.com/emarco177/documentation-helper) | External Repo | Intelligent documentation assistant |
-| 💻 [Code Interpreter](https://github.com/emarco177/langchain-course/tree/project/code-interpreter) | Branch (`project/code-interpreter`) | AI-powered code execution and analysis |
-| 🪞 [Reflection Agent](https://github.com/emarco177/langgraph-course/tree/project/reflection-agent) | External Repo | Self-improving agent with reflection and critique capabilities |
-| 🔄 [Reflexion Agent](https://github.com/emarco177/langgraph-course/tree/project/reflexion-agent) | External Repo | Advanced self-correcting agent using reflexion techniques |
-| 🤖 [Agentic RAG](https://github.com/emarco177/langgraph-course/tree/project/agentic-rag) | External Repo | Advanced retrieval-augmented generation system |
+## Setup
 
-## 📚 Course Highlights 
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and a running Ollama server.
 
-- **7 Complete Projects** - From beginner to advanced implementations including Ice Breaker, Documentation Helper, and Code Interpreter
-- **Real-World Applications** - Build agents that solve actual problems with live APIs
-- **Modern Tech Stack** - LangChain v0.3+, LangGraph, Pinecone, FAISS, Streamlit
-- **Practical Skills** - Learn RAG, vector databases, prompt engineering, and agent workflows
-- **Interactive Learning** - Follow commits chronologically for step-by-step learning
+```bash
+uv sync
+ollama pull nemotron-mini
+ollama pull nomic-embed-text
+ollama pull qwen2.5:7b        # tool-calling model for the ReAct agent
+```
 
-## 🤔 Learning Path 
+Create a `.env` file (it is git-ignored):
 
-### Phase 1: Foundations
-1. **Hello World Chain** - Basic agent structure and LLM integration
-2. **Code Interpreter** - Tool calling and code execution capabilities
+```
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:7b       # used by main-ollama.py and react-agent.py
 
-### Phase 2: Real-World Applications
-3. **Ice Breaker** - Data collection and social media integration
-4. **Documentation Helper** - RAG implementation and knowledge management
+# only for main-crowllm.py
+CROWLLM_API_KEY=...
+CROWLLM_BASE_URL=...
+CROWLLM_MODEL=...
+```
 
-### Phase 3: Advanced Concepts
-5. **Blog Analyzer** - Multi-step reasoning and content analysis
-6. **Agentic RAG** - Self-correcting agents with memory and planning
+Optional settings for `rag.py`: `RAG_MODEL` (default `nemotron-mini`), `EMBED_MODEL` (default `nomic-embed-text`), `CHROMA_PATH` (default `./chroma_db`) and `CHROMA_COLLECTION` (default `docs`).
 
-## ▶️ Getting Started 
+## Notes
 
-### 🛠️ Prerequisites 
-- **This is not a beginner course** - Basic software engineering concepts needed
-- Familiarity with: git, Python, environment variables, classes, testing and debugging
-- Python 3.10+
-- Any Python package manager (uv, poetry, pipenv) - but NOT conda!
-- Access to an LLM (can be open source via Ollama, or cloud providers like OpenAI, Anthropic, Gemini)
-- No Machine Learning experience needed
-
-### ⚙️ Setup Instructions 
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/emarco177/langchain-course
-   cd langchain-course
-   ```
-2. **Choose your learning path**
-   
-   **For branch-based projects:**
-   ```bash
-   # Start with Hello World
-   git checkout project/hello-world
-   uv sync
-   uv run python main.py
-   
-   # Progress to Code Interpreter
-   git checkout project/code-interpreter
-   uv sync
-   uv run python main.py
-   ```
-   
-   **For external repository projects:**
-   ```bash
-   # Clone specific project repositories
-   git clone https://github.com/emarco177/ice_breaker
-   cd ice_breaker
-   # Follow project-specific setup instructions
-   ```
-
-3. **Follow the commits**
-   - Each commit represents a lesson or feature implementation
-   - Use `git log --oneline` to see the learning progression
-   - Checkout previous commits to understand the development process
-
-**External Projects:**
-- [Ice Breaker](https://github.com/emarco177/ice_breaker) - Social media profile analyzer
-- [Medium Analyzer](https://github.com/emarco177/blog-analyzer) - Content analysis and insights generator
-- [Documentation Helper](https://github.com/emarco177/documentation-helper) - AI documentation assistant
-- [Reflection Agent](https://github.com/emarco177/langgraph-course/tree/project/reflection-agent) - Self-improving agent with reflection and critique capabilities
-- [Reflexion Agent](https://github.com/emarco177/langgraph-course/tree/project/reflexion-agent) - Advanced self-correcting agent using reflexion techniques
-- [Agentic RAG](https://github.com/emarco177/langgraph-course/tree/project/agentic-rag) - Advanced retrieval-augmented generation system
-
-
-## 📚 Learning Objectives 
-
-By the end of this course, you'll be able to:
-
-- Build AI agents from scratch using modern frameworks
-- Implement tool calling and external API integrations
-- Create RAG systems with vector databases
-- Design multi-step reasoning workflows
-- Deploy agents to production environments
-- Handle error correction and self-improvement in agents
-- Optimize agent performance and cost efficiency
-
-
-
-
-
-## 🙏 Acknowledgements 
-
-Big thanks to the **LangChain / LangGraph** team and their excellent [documentation and tutorials](https://langchain-ai.github.io/langgraph/tutorials/introduction/) that make this course possible.
-
-## 🌟 Support
-
-If you find this project helpful, please consider:
-- ⭐ Starring the repository
-- 🐛 Reporting issues
-- 💡 Contributing improvements
-- 📢 Sharing with others
-
----
-
-<div align="center">
-
-### 🔗 Connect with Me
-
-[![Portfolio](https://img.shields.io/badge/Portfolio-000?style=for-the-badge&logo=ko-fi&logoColor=white)](https://www.udemy.com/course/langchain/?referralCode=D981B8213164A3EA91AC)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/eden-marco/)
-[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/EdenEmarco177)
-
-**Built with ❤️ by Eden Marco**
-
-</div>
-
+- `langchain-gemini` is listed in `pyproject.toml` but not used by any script. The official LangChain package for Gemini is `langchain-google-genai`; consider replacing it.
+- This is practice code, not production code.
